@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kidney Stone CT Scan Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            border-bottom: 1px solid #e0e6ff;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            background: #f0f4ff;
+            border-color: #5a67d8;
+        }
+
+        .upload-area.dragover {
+            background: #e6f3ff;
+            border-color: #4299e1;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #4a5568;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .results-section {
+            padding: 40px;
+            display: none;
+        }
+
+        .image-preview {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .preview-img {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .prediction-card {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .prediction-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .prediction-class {
+            font-size: 2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+
+        .class-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+
+        .badge-normal { background: #48bb78; }
+        .badge-cyst { background: #ed8936; }
+        .badge-stone { background: #f56565; }
+        .badge-tumor { background: #9f2042; }
+
+        .confidence-score {
+            font-size: 1.5rem;
+            color: #4a5568;
+        }
+
+        .probabilities {
+            margin: 20px 0;
+        }
+
+        .prob-bar {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .prob-label {
+            width: 80px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .prob-progress {
+            flex: 1;
+            height: 20px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .prob-value {
+            font-weight: bold;
+            color: #4a5568;
+            min-width: 50px;
+        }
+
+        .treatment-section {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .treatment-title {
+            color: #c53030;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .treatment-text {
+            color: #4a5568;
+            line-height: 1.6;
+            font-size: 1.1rem;
+        }
+
+        .model-info {
+            background: #edf2f7;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            font-size: 0.9rem;
+            color: #4a5568;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fed7d7;
+            border: 1px solid #fc8181;
+            color: #c53030;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-area {
+                padding: 20px;
+            }
+            
+            .prediction-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .class-badge {
+                margin: 10px 0 0 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏥 Kidney Stone CT Classifier</h1>
+            <p>Advanced AI-powered diagnosis for kidney conditions</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="main-card">
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <h2>Upload CT Scan Image</h2>
+                <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">Click to upload or drag & drop</div>
+                    <div class="upload-subtext">Supports JPG, PNG files • Max 10MB</div>
+                </div>
+                <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp" />
+                <button class="btn" onclick="document.getElementById('file-input').click()">
+                    Choose File
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing CT scan with AI model...</p>
+            </div>
+
+            <!-- Error -->
+            <div class="error" id="error-msg"></div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="results">
+                <!-- Image Preview -->
+                <div class="image-preview">
+                    <img id="preview-image" class="preview-img" alt="Uploaded CT Scan" />
+                </div>
+
+                <!-- Prediction Card -->
+                <div class="prediction-card">
+                    <div class="prediction-header">
+                        <div class="prediction-class">
+                            Diagnosis:
+                            <span class="class-badge" id="class-badge">Normal</span>
+                        </div>
+                        <div class="confidence-score" id="confidence">95.2%</div>
+                    </div>
+
+                    <!-- Probability Bars -->
+                    <div class="probabilities">
+                        <h3>Class Probabilities:</h3>
+                        <div class="prob-bar">
+                            <span class="prob-label">Normal</span>
+                            <div class="prob-progress">
+                                <div class="prob-fill badge-normal" id="prob-normal" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-value" id="val-normal">0%</span>
+                        </div>
+                        <div class="prob-bar">
+                            <span class="prob-label">Cyst</span>
+                            <div class="prob-progress">
+                                <div class="prob-fill badge-cyst" id="prob-cyst" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-value" id="val-cyst">0%</span>
+                        </div>
+                        <div class="prob-bar">
+                            <span class="prob-label">Stone</span>
+                            <div class="prob-progress">
+                                <div class="prob-fill badge-stone" id="prob-stone" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-value" id="val-stone">0%</span>
+                        </div>
+                        <div class="prob-bar">
+                            <span class="prob-label">Tumor</span>
+                            <div class="prob-progress">
+                                <div class="prob-fill badge-tumor" id="prob-tumor" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-value" id="val-tumor">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Treatment Section -->
+                <div class="treatment-section">
+                    <div class="treatment-title">
+                        💊 Treatment Recommendation
+                    </div>
+                    <div class="treatment-text" id="treatment-text">
+                        Treatment recommendation will appear here...
+                    </div>
+                </div>
+
+                <!-- New Prediction Button -->
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn" onclick="resetApp()">Analyze Another Image</button>
+                </div>
+            </div>
+
+            <!-- Model Information -->
+            <div class="model-info">
+                <h3>Model Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span>Test Accuracy:</span>
+                        <span><strong>100.0%</strong></span>
+                    </div>
+                    <div class="info-item">
+                        <span>Training Dataset:</span>
+                        <span><strong>24,892 images</strong></span>
+                    </div>
+                    <div class="info-item">
+                        <span>Model Parameters:</span>
+                        <span><strong>27.8M</strong></span>
+                    </div>
+                    <div class="info-item">
+                        <span>Training Epochs:</span>
+                        <span><strong>21 (Early Stopping)</strong></span>
+                    </div>
+                </div>
+                <p style="margin-top: 15px; font-style: italic;">
+                    ⚠️ This tool is for educational purposes. Always consult healthcare professionals for medical diagnosis.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+       
+        let selectedFile = null;
+
+        
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('error-msg');
+        const results = document.getElementById('results');
+        const previewImage = document.getElementById('preview-image');
+
+       
+        fileInput.addEventListener('change', handleFileSelect);
+
+        
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleFileDrop);
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                processFile(file);
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        }
+
+        function processFile(file) {
+           
+            if (!file.type.match('image.*')) {
+                showError('Please select a valid image file (JPG, PNG, BMP)');
+                return;
+            }
+
+            
+            if (file.size > 10 * 1024 * 1024) {
+                showError('File size must be less than 10MB');
+                return;
+            }
+
+            selectedFile = file;
+            
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+
+            document.querySelector('.upload-section').style.display = 'none';
+            hideError();
+            showLoading();
+
+            
+            uploadAndPredict(file);
+        }
+
+        function uploadAndPredict(file) {
+            const formData = new FormData();
+            formData.append('image', file);
+
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                
+                if (data.error) {
+                    showError(data.error);
+                    resetApp();
+                } else {
+                    displayResults(data);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showError('Network error: ' + error.message);
+                resetApp();
+            });
+        }
+
+        function displayResults(data) {
+            
+            const classBadge = document.getElementById('class-badge');
+            classBadge.textContent = data.prediction;
+            classBadge.className = `class-badge badge-${data.prediction.toLowerCase()}`;
+
+         
+            document.getElementById('confidence').textContent = data.confidence_percent;
+
+            
+            const classes = ['Normal', 'Cyst', 'Stone', 'Tumor'];
+            classes.forEach(className => {
+                const prob = data.probabilities[className];
+                const percentage = (prob * 100).toFixed(1);
+                
+                document.getElementById(`prob-${className.toLowerCase()}`).style.width = percentage + '%';
+                document.getElementById(`val-${className.toLowerCase()}`).textContent = percentage + '%';
+            });
+
+           
+            document.getElementById('treatment-text').textContent = data.treatment;
+
+           
+            results.style.display = 'block';
+        }
+
+        function showLoading() {
+            loading.style.display = 'block';
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+        }
+
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMsg.style.display = 'none';
+        }
+
+        function resetApp() {
+            
+            fileInput.value = '';
+            selectedFile = null;
+
+         
+            document.querySelector('.upload-section').style.display = 'block';
+            
+            
+            loading.style.display = 'none';
+            results.style.display = 'none';
+            errorMsg.style.display = 'none';
+
+            
+            uploadArea.classList.remove('dragover');
+        }
+    </script>
+</body>
+</html>
